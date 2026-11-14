@@ -4,3 +4,6 @@
 
 # godot-ai plugin update backups
 addons/.godot_ai_update/
+
+# export output
+build/
