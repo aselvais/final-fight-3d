@@ -23,13 +23,13 @@ FRAMES = ["idle0", "idle1", "walk0", "walk1", "walk2", "walk3",
           "fall", "down", "getup", "grab", "knee", "throw",
           "special0", "special1", "windup", "kick", "win", "grabbed"]
 
-HERO_MAP = {"idle0": "base", "idle1": "@breathe", "walk0": "walk0", "walk1": "walk1", "walk2": "walk2",
-            "walk3": "walk1", "punch1": "punch1", "punch2": "punch2", "punch3": "punch3", "jump": "jump",
+HERO_MAP = {"idle0": "base", "idle1": "@breathe", "walk0": "walk0", "walk1": "pass_a", "walk2": "walk2",
+            "walk3": "pass_b", "punch1": "punch1", "punch2": "punch2", "punch3": "punch3", "jump": "jump",
             "jumpkick": "jumpkick", "hurt": "hurt", "fall": "fall", "down": "down", "getup": "getup",
             "grab": "grab", "knee": "knee", "throw": "throw", "special0": "special0", "special1": "@mirror:special0",
             "windup": "grab", "kick": "knee", "win": "win", "grabbed": "hurt"}
-ENEMY_MAP = {"idle0": "base", "idle1": "@breathe", "walk0": "walk0", "walk1": "walk1", "walk2": "walk2",
-             "walk3": "walk1", "punch1": "punch1", "punch2": "punch2", "punch3": "punch2", "jump": "fall",
+ENEMY_MAP = {"idle0": "base", "idle1": "@breathe", "walk0": "walk0", "walk1": "pass_a", "walk2": "walk2",
+             "walk3": "pass_b", "punch1": "punch1", "punch2": "punch2", "punch3": "punch2", "jump": "fall",
              "jumpkick": "kick", "hurt": "hurt", "fall": "fall", "down": "down", "getup": "getup",
              "grab": "windup", "knee": "kick", "throw": "punch2", "special0": "base", "special1": "base",
              "windup": "windup", "kick": "kick", "win": "base", "grabbed": "grabbed"}
