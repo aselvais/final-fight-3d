@@ -1,0 +1,26 @@
+{
+ "dex": {
+  "frame_w": 96,
+  "frame_h": 89
+ },
+ "punk": {
+  "frame_w": 96,
+  "frame_h": 72
+ },
+ "punk2": {
+  "frame_w": 96,
+  "frame_h": 72
+ },
+ "slick": {
+  "frame_w": 96,
+  "frame_h": 72
+ },
+ "bruiser": {
+  "frame_w": 112,
+  "frame_h": 88
+ },
+ "boss": {
+  "frame_w": 124,
+  "frame_h": 98
+ }
+}
