@@ -10,6 +10,7 @@ const HALF_VIEW := 6.4
 const PLAYER_MARGIN := 5.0
 const MAX_TOKENS := 2
 const HISCORE_PATH := "user://hiscore.txt"
+const DOCKS_X := 100.0  # where the warehouse district (and its music) starts
 
 const ZONES := [
 	{"x": 12.0, "waves": [["punk", "punk"], ["punk2", "punk", "punk"]]},
@@ -144,7 +145,7 @@ func _setup_audio() -> void:
 		add_child(p)
 		_sfx_players.append(p)
 	music = AudioStreamPlayer.new()
-	music.volume_db = -9.0
+	music.volume_db = -12.0
 	add_child(music)
 
 
@@ -158,12 +159,20 @@ func sfx(n: String, pitch_var := 0.08) -> void:
 	p.play()
 
 
+## Music tracks live in assets/music: title, stage, docks, boss.
 func play_music(n: String) -> void:
-	var s: AudioStream = load("res://assets/audio/%s.wav" % n)
+	var s: AudioStream = load("res://assets/music/%s.mp3" % n)
 	if music.stream == s and music.playing:
 		return
+	if s is AudioStreamMP3:
+		s.loop = true
 	music.stream = s
 	music.play()
+
+
+## Street track for where the player is: the Docks get their own theme.
+func _stage_music() -> String:
+	return "docks" if player and player.position.x >= DOCKS_X else "stage"
 
 
 func _load_hiscore() -> void:
@@ -419,7 +428,7 @@ func _process(delta: float) -> void:
 				player.respawn(cam_x - 2.0, 0.6)
 				_blast_enemies()
 				time_left = 99.0
-				play_music("boss" if boss and is_instance_valid(boss) else "stage")
+				play_music("boss" if boss and is_instance_valid(boss) else _stage_music())
 			elif continue_t <= 0.0:
 				mode = Mode.GAMEOVER
 				end_t = 0.0
@@ -442,6 +451,9 @@ func _process(delta: float) -> void:
 
 
 func _play_update(delta: float) -> void:
+	# switch to the Docks theme on entering the warehouse district (not during the boss)
+	if music.stream and music.stream.resource_path.ends_with("stage.mp3") and _stage_music() == "docks":
+		play_music("docks")
 	# timer
 	if player.state != Fighter.S.DEAD:
 		time_left -= delta * 0.5
