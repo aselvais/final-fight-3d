@@ -38,6 +38,10 @@ var pickups: Array = []
 var tokens: Array = []
 var hud: Control
 var music: AudioStreamPlayer
+var mobile_controls := false  # on-screen touch controls; on by default on touch devices
+var menu_sel := 0  # title menu: 0 = START, 1 = MOBILE CONTROLS
+var voice: AudioStreamPlayer
+var _voice_queue: Array = []
 var _sfx_players: Array = []
 var _sfx_i := 0
 var _sounds := {}
@@ -100,6 +104,13 @@ func _ready() -> void:
 	hud = preload("res://scripts/hud.gd").new()
 	hud.game = self
 	layer.add_child(hud)
+	mobile_controls = _is_mobile()
+	var touch_layer := CanvasLayer.new()
+	touch_layer.layer = 10
+	add_child(touch_layer)
+	var touch: Control = preload("res://scripts/touch_controls.gd").new()
+	touch.game = self
+	touch_layer.add_child(touch)
 	play_music("title")
 
 
@@ -147,6 +158,10 @@ func _setup_audio() -> void:
 	music = AudioStreamPlayer.new()
 	music.volume_db = -12.0
 	add_child(music)
+	voice = AudioStreamPlayer.new()
+	voice.volume_db = -8.2
+	voice.finished.connect(_next_voice)
+	add_child(voice)
 
 
 func sfx(n: String, pitch_var := 0.08) -> void:
@@ -168,6 +183,20 @@ func play_music(n: String) -> void:
 		s.loop = true
 	music.stream = s
 	music.play()
+
+
+## Spoken lines live in assets/voice. Queued lines play one after another.
+func say(n: String) -> void:
+	_voice_queue.append(n)
+	if not voice.playing:
+		_next_voice()
+
+
+func _next_voice() -> void:
+	if _voice_queue.is_empty():
+		return
+	voice.stream = load("res://assets/voice/%s.mp3" % _voice_queue.pop_front())
+	voice.play()
 
 
 ## Street track for where the player is: the Docks get their own theme.
@@ -372,6 +401,21 @@ func spawn_pickup(kind: String, pos: Vector3) -> void:
 
 
 # ------------------------------------------------------------------ flow
+## Mobile controls are on by default when the game runs on a touch device.
+func _is_mobile() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") \
+		or DisplayServer.is_touchscreen_available()
+
+
+## Row 0 starts the game, row 1 switches the on-screen controls on or off.
+func menu_activate(i: int) -> void:
+	sfx("blip")
+	if i == 0:
+		_start_game()
+	else:
+		mobile_controls = not mobile_controls
+
+
 func _start_game() -> void:
 	mode = Mode.PLAY
 	score = 0
@@ -386,6 +430,8 @@ func _start_game() -> void:
 	player.invuln = 0.0
 	_show_message("RUST CITY", "STAGE 1 - LOWER MARKET", 2.6)
 	play_music("stage")
+	say("intro_game")
+	say("intro_level_downtown")
 	sfx("go")
 
 
@@ -410,9 +456,13 @@ func _process(delta: float) -> void:
 	match mode:
 		Mode.TITLE:
 			cam_x = 70.0 - cos(t * 0.06) * 62.0
-			if start:
+			if Input.is_action_just_pressed("up") or Input.is_action_just_pressed("down"):
+				menu_sel = 1 - menu_sel
 				sfx("blip")
-				_start_game()
+			if menu_sel == 1 and (Input.is_action_just_pressed("left") or Input.is_action_just_pressed("right")):
+				menu_activate(1)
+			if start:
+				menu_activate(menu_sel)
 		Mode.PLAY:
 			if start:
 				paused = not paused
@@ -454,6 +504,7 @@ func _play_update(delta: float) -> void:
 	# switch to the Docks theme on entering the warehouse district (not during the boss)
 	if music.stream and music.stream.resource_path.ends_with("stage.mp3") and _stage_music() == "docks":
 		play_music("docks")
+		say("intro_level_docks")
 	# timer
 	if player.state != Fighter.S.DEAD:
 		time_left -= delta * 0.5
@@ -520,6 +571,7 @@ func _update_zone(delta: float) -> void:
 			_queue_wave(z["waves"][0])
 			if z.get("boss", false):
 				play_music("boss")
+				say("intro_boss")
 				_show_message("WARNING!", "BARON KROME APPROACHES", 2.5)
 		return
 	# spawn queued enemies one by one

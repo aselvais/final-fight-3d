@@ -93,12 +93,20 @@ func _draw_title() -> void:
 	var bob := roundf(sin(t * 2.0) * 2.0)
 	draw_texture(logo, Vector2(200 - logo.get_width() / 2.0, 5 + bob))
 	PixelFont.draw_centered(self, 200, 114, "RUST CITY BRAWL", CYAN)
-	if int(t * 2.0) % 2 == 0:
-		PixelFont.draw_centered(self, 200, 130, "PRESS ENTER", YELLOW, 2)
+	# menu: START and MOBILE CONTROLS (Enter / tap to choose, arrows / tap to toggle)
+	var rows := ["START", "MOBILE CONTROLS: " + ("ON" if game.mobile_controls else "OFF")]
+	for i in rows.size():
+		var sel: bool = game.menu_sel == i
+		var txt: String = (">  " if sel else "   ") + String(rows[i])
+		PixelFont.draw_centered(self, 200, 124 + i * 20, txt, YELLOW if sel else WHITE, 2)
 	var c := Color(0.85, 0.85, 0.95)
-	PixelFont.draw_centered(self, 200, 160, "MOVE: ARROWS/WASD   PUNCH: J/Z   JUMP: K/X", c)
-	PixelFont.draw_centered(self, 200, 171, "SPECIAL: L/C OR PUNCH+JUMP", c)
-	PixelFont.draw_centered(self, 200, 182, "WALK INTO A THUG TO GRAB   BACK+PUNCH: THROW", c)
+	if game.mobile_controls:
+		PixelFont.draw_centered(self, 200, 172, "LEFT PAD: MOVE   RIGHT: ATK  JMP  SPC", c)
+		PixelFont.draw_centered(self, 200, 182, "WALK INTO A THUG TO GRAB   BACK+ATK: THROW", c)
+	else:
+		PixelFont.draw_centered(self, 200, 172, "MOVE: ARROWS/WASD   PUNCH: J/Z   JUMP: K/X", c)
+		PixelFont.draw_centered(self, 200, 182, "SPECIAL: L/C OR PUNCH+JUMP", c)
+		PixelFont.draw_centered(self, 200, 192, "WALK INTO A THUG TO GRAB   BACK+PUNCH: THROW", c)
 	PixelFont.draw_centered(self, 200, 204, "HI SCORE %07d" % game.hiscore, PINK)
 
 
