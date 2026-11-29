@@ -91,8 +91,8 @@ func _draw() -> void:
 func _draw_title() -> void:
 	draw_rect(Rect2(0, 0, 400, 225), Color(0.03, 0.01, 0.08, 0.35))
 	var bob := roundf(sin(t * 2.0) * 2.0)
-	draw_texture(logo, Vector2(200 - logo.get_width() / 2.0, 22 + bob))
-	PixelFont.draw_centered(self, 200, 106, "RUST CITY BRAWL", CYAN)
+	draw_texture(logo, Vector2(200 - logo.get_width() / 2.0, 5 + bob))
+	PixelFont.draw_centered(self, 200, 114, "RUST CITY BRAWL", CYAN)
 	if int(t * 2.0) % 2 == 0:
 		PixelFont.draw_centered(self, 200, 130, "PRESS ENTER", YELLOW, 2)
 	var c := Color(0.85, 0.85, 0.95)

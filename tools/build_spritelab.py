@@ -6,6 +6,7 @@
 - characters: one horizontal sheet per fighter, 24 frames in Fighter.FRAME_NAMES
   order, feet aligned on a common baseline and bodies anchored on the head
 - props / pickups: scaled to real-world size at 34 px per metre
+- ui: title logo, integer-scaled 2x
 - env: building facades, warehouse wall and skyline copied as textures
 Writes matching .import files (lossless, no mipmaps) next to every PNG.
 """
@@ -200,7 +201,14 @@ def build_env():
         json.dump(meta, fo, indent=1)
 
 
+def build_logo():
+    # title logo: SpriteLab native-pixel art, integer 2x for the 400x225 title screen
+    img = Image.open(os.path.join(SRC, "ui", "logo.png")).convert("RGBA")
+    save(img.resize((img.width * 2, img.height * 2), Image.NEAREST), "ui/logo.png")
+
+
 if __name__ == "__main__":
+    build_logo()
     build_characters()
     build_items()
     build_env()

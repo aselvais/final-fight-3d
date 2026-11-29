@@ -990,7 +990,7 @@ def main():
             gen_character(spec)
     gen_props()
     gen_env()
-    gen_logo()
+    # title logo now comes from SpriteLab (tools/build_spritelab.py)
     sfx()
     gen_music()
     print("assets generated in", os.path.normpath(ASSETS))
