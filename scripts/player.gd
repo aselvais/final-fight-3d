@@ -18,6 +18,27 @@ const JUMPKICK := {"anim": ["jumpkick"], "fps": 1.0, "active": Vector2(0.0, 9.0)
 	"dmg": 12, "reach": 0.5, "width": 0.4, "knock": true, "kx": 4.0, "heavy": true}
 const THROW := {"anim": ["throw", "throw", "throw", "idle0"], "fps": 8.0, "active": Vector2(9.0, 9.0), "dur": 0.45}
 
+## Weapons found in toolboxes. Each is a separate pixel-art sprite swung in 3D
+## around Dex's hand, so no extra character frames are needed.
+const WEAPONS := {
+	"pipe": {"uses": 12, "hold": 62.0, "atk": {"anim": ["punch2", "punch2", "punch3", "idle0"], "fps": 12.0,
+		"active": Vector2(0.06, 0.18), "dur": 0.34, "dmg": 13, "reach": 0.8, "width": 0.45, "stun": 0.45,
+		"push": 1.5, "heavy": true}},
+	"hammer": {"uses": 7, "hold": 75.0, "atk": {"anim": ["grab", "grab", "punch3", "punch3", "punch3", "idle0"], "fps": 10.0,
+		"active": Vector2(0.22, 0.36), "dur": 0.62, "dmg": 24, "reach": 0.85, "width": 0.5, "knock": true,
+		"kx": 5.2, "ky": 6.5, "heavy": true, "quake": true}},
+	"rivetgun": {"uses": 10, "hold": 0.0, "atk": {"anim": ["punch1", "punch1", "idle0"], "fps": 12.0,
+		"active": Vector2(9.0, 9.0), "dur": 0.28, "shoot": true}},
+}
+const RAGE_TIME := 10.0
+
+var weapon := ""
+var weapon_uses := 0
+var weapon_pivot: Node3D
+var weapon_sprite: Sprite3D
+var rage_t := 0.0
+var rage_light: OmniLight3D
+var _swing_counted := false
 var combo_step := 0
 var combo_timer := 0.0
 var last_hit := false
@@ -35,6 +56,22 @@ func _init() -> void:
 	down_time = 1.1
 
 
+func setup(g: Node, sheet: String, fh: int) -> void:
+	super.setup(g, sheet, fh)
+	weapon_pivot = Node3D.new()
+	weapon_pivot.visible = false
+	add_child(weapon_pivot)
+	weapon_sprite = Props.make_sprite("res://assets/sprites/pipe.png")
+	weapon_pivot.add_child(weapon_sprite)
+	# a real light that follows Dex while the rage power-up burns
+	rage_light = OmniLight3D.new()
+	rage_light.light_color = Color(1.0, 0.45, 0.12)
+	rage_light.light_energy = 3.0
+	rage_light.omni_range = 4.5
+	rage_light.visible = false
+	add_child(rage_light)
+
+
 func input_vec() -> Vector2:
 	if not game.player_control():
 		return Vector2.ZERO
@@ -42,6 +79,7 @@ func input_vec() -> Vector2:
 
 
 func tick(delta: float) -> void:
+	rage_t = maxf(0.0, rage_t - delta)
 	combo_timer = maxf(0.0, combo_timer - delta)
 	attack_buffer = maxf(0.0, attack_buffer - delta)
 	var ctrl: bool = game.player_control()
@@ -65,8 +103,9 @@ func tick(delta: float) -> void:
 				attack_buffer = 0.0
 				_punch()
 				return
-			vel.x = inp.x * SPEED_X
-			vel.z = inp.y * SPEED_Z
+			var boost := 1.2 if rage_t > 0.0 else 1.0
+			vel.x = inp.x * SPEED_X * boost
+			vel.z = inp.y * SPEED_Z * boost
 			if absf(inp.x) > 0.1:
 				facing = 1 if inp.x > 0 else -1
 			if inp.length() > 0.1:
@@ -122,16 +161,113 @@ func _punch() -> void:
 	else:
 		combo_step = 1
 	last_hit = false
+	if weapon != "":
+		_weapon_attack()
+		return
 	start_attack(PUNCHES[combo_step - 1])
+
+
+## Rage doubles the damage of every blow.
+func start_attack(data: Dictionary, as_state: int = S.ATTACK) -> void:
+	if rage_t > 0.0 and data.has("dmg"):
+		data = data.duplicate()
+		data["dmg"] = int(data["dmg"]) * 2
+	super.start_attack(data, as_state)
 
 
 func on_hit_landed(_t) -> void:
 	last_hit = true
+	if atk.get("weapon", false) and not _swing_counted:
+		_swing_counted = true
+		game.sfx("weapon_hit", 0.12)
+		if atk.get("quake", false):
+			game.sfx("hammer", 0.1)
+			game.shake = maxf(game.shake, 0.25)
+			game.spawn_dust(_t.global_position)
+		_use_weapon()
 
 
 func on_hurt() -> void:
 	combo_step = 0
 	knee_t = 0.0
+	if state == S.FALL:
+		drop_weapon()
+
+
+# ------------------------------------------------------------------ weapons and power-ups
+func equip(kind: String, uses := -1) -> void:
+	weapon = kind
+	weapon_uses = uses if uses > 0 else int(WEAPONS[kind]["uses"])
+	weapon_sprite.texture = load("res://assets/sprites/%s.png" % kind)
+	# pivot on the grip: the left end of the art, or the middle for the gun
+	weapon_sprite.offset = Vector2(0, 2) if kind == "rivetgun" else Vector2(weapon_sprite.texture.get_width() / 2.0 - 4.0, 0)
+	game.sfx("weapon_pick", 0.05)
+
+
+func drop_weapon() -> void:
+	if weapon == "":
+		return
+	game.spawn_pickup(weapon, position + Vector3(-facing * 0.6, 0, 0), weapon_uses)
+	game.sfx("clang", 0.1)
+	weapon = ""
+
+
+func start_rage() -> void:
+	rage_t = RAGE_TIME
+
+
+func _weapon_attack() -> void:
+	var d: Dictionary = (WEAPONS[weapon]["atk"] as Dictionary).duplicate()
+	d["weapon"] = true
+	if weapon == "pipe" and combo_step == 3:
+		d["knock"] = true
+		d["kx"] = 4.2
+	_swing_counted = false
+	start_attack(d)
+	if d.get("shoot", false):
+		game.sfx("rivet", 0.08)
+		game.spawn_projectile(self, "rivet", Vector3(position.x + facing * 0.75, 1.12, position.z), 11.0,
+			{"dmg": 20 if rage_t > 0.0 else 10, "stun": 0.4, "push": 1.4, "heavy": true}, 0.0, "hit", true)
+		game.spawn_flash(Vector3(position.x + facing * 0.8, 1.1, position.z + 0.2), Color(1.0, 0.8, 0.4), 3.0, 0.12)
+		_use_weapon()
+
+
+func _use_weapon() -> void:
+	weapon_uses -= 1
+	if weapon_uses <= 0:
+		weapon = ""
+		game.sfx("break", 0.1)
+		for i in 3:
+			game.spawn_debris(global_position + Vector3(facing * 0.4, 1.0, 0), float(facing))
+
+
+func _update_visual() -> void:
+	super._update_visual()
+	if weapon_pivot == null:
+		return
+	rage_light.visible = rage_t > 0.0
+	rage_light.position = Vector3(0, height + 1.0, 0.5)
+	if rage_t > 0.0 and flash_t <= 0.0:
+		var blink := rage_t > 2.0 or int(rage_t * 8.0) % 2 == 0
+		sprite.modulate = Color(1.0, 0.72 + 0.2 * sin(game.t * 14.0), 0.42) if blink else Color(1, 1, 1)
+	var shown := weapon != "" and sprite.visible and state in [S.IDLE, S.WALK, S.ATTACK, S.JUMP, S.AIR_ATTACK, S.HURT, S.WIN]
+	weapon_pivot.visible = shown
+	if not shown:
+		return
+	var ang: float = WEAPONS[weapon]["hold"]
+	var off := Vector3(0.2, 0.98, 0.03)
+	if weapon == "rivetgun":
+		off = Vector3(0.42, 1.12, 0.03)
+		if state == S.ATTACK and atk.get("shoot", false):
+			off.x -= 0.1 * maxf(0.0, 1.0 - state_t / 0.12)  # recoil
+	elif state == S.ATTACK and atk.get("weapon", false):
+		var a: Vector2 = atk["active"]
+		var k := clampf((state_t - a.x * 0.3) / (a.y - a.x * 0.3), 0.0, 1.0)
+		ang = lerpf(130.0, -30.0, k)
+		off = Vector3(0.3, 1.15, 0.03)
+	weapon_pivot.scale.x = float(facing)
+	weapon_pivot.position = Vector3(off.x * facing, height + off.y, off.z)
+	weapon_sprite.rotation_degrees.z = ang
 
 
 # ------------------------------------------------------------------ grabs
@@ -247,7 +383,8 @@ func _special_tick() -> void:
 				t.receive_hit(self, {"dmg": 14, "knock": true, "kx": 4.4, "ky": 6.0, "heavy": true})
 				if not special_paid and t is Fighter:
 					special_paid = true
-					hp = maxi(1, hp - 6)
+					if rage_t <= 0.0:
+						hp = maxi(1, hp - 6)
 	if state_t >= 0.5:
 		set_state(S.IDLE)
 
@@ -272,5 +409,6 @@ func respawn(x: float, z: float) -> void:
 	atk = {}
 	grab_partner = null
 	dead_reported = false
+	rage_t = 0.0
 	set_state(S.JUMP)
 	sprite.visible = true

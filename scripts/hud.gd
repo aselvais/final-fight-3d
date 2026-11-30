@@ -43,7 +43,7 @@ func _draw() -> void:
 			_draw_title()
 			_draw_fade()
 			return
-	var p: Fighter = game.player
+	var p: Player = game.player
 	# player panel
 	PixelFont.draw(self, Vector2(8, 5), "1P", CYAN)
 	PixelFont.draw(self, Vector2(26, 5), "DEX", WHITE)
@@ -55,6 +55,14 @@ func _draw() -> void:
 	PixelFont.draw(self, Vector2(8, 24), "%07d" % game.score, WHITE)
 	PixelFont.draw(self, Vector2(60, 5), "=%d" % maxi(0, game.lives), YELLOW)
 	PixelFont.draw(self, Vector2(60, 24), "HI %07d" % game.hiscore, Color(0.7, 0.7, 0.8))
+	# weapon in hand and rage timer
+	if p.weapon != "":
+		var wt: Texture2D = load("res://assets/sprites/%s.png" % p.weapon)
+		draw_texture(wt, Vector2(8, 34 + (16 - wt.get_height()) / 2.0))
+		PixelFont.draw(self, Vector2(14 + wt.get_width(), 38), "x%d" % p.weapon_uses, YELLOW)
+	if p.rage_t > 0.0:
+		PixelFont.draw(self, Vector2(78, 38), "RAGE", RED if int(t * 6.0) % 2 == 0 else YELLOW)
+		draw_rect(Rect2(104, 39, roundf(40.0 * p.rage_t / p.RAGE_TIME), 4), Color(1.0, 0.5, 0.15))
 	# timer
 	PixelFont.draw_centered(self, W / 2.0 + 30, 4, "TIME", YELLOW)
 	var tm := int(ceil(game.time_left))
@@ -92,13 +100,14 @@ func _draw_title() -> void:
 	draw_rect(Rect2(0, 0, 400, 225), Color(0.03, 0.01, 0.08, 0.35))
 	var bob := roundf(sin(t * 2.0) * 2.0)
 	draw_texture(logo, Vector2(200 - logo.get_width() / 2.0, 5 + bob))
-	PixelFont.draw_centered(self, 200, 114, "RUST CITY BRAWL", CYAN)
-	# menu: START and MOBILE CONTROLS (Enter / tap to choose, arrows / tap to toggle)
-	var rows := ["START", "MOBILE CONTROLS: " + ("ON" if game.mobile_controls else "OFF")]
+	PixelFont.draw_centered(self, 200, 110, "RUST CITY BRAWL", CYAN)
+	# menu: START, STAGE and MOBILE CONTROLS (Enter / tap to choose, arrows / tap to change)
+	var rows := ["START", "STAGE: %d %s" % [game.start_stage, String(game.STAGES[game.start_stage]["title"])],
+		"MOBILE CONTROLS: " + ("ON" if game.mobile_controls else "OFF")]
 	for i in rows.size():
 		var sel: bool = game.menu_sel == i
 		var txt: String = (">  " if sel else "   ") + String(rows[i])
-		PixelFont.draw_centered(self, 200, 124 + i * 20, txt, YELLOW if sel else WHITE, 2)
+		PixelFont.draw_centered(self, 200, 121 + i * 16, txt, YELLOW if sel else WHITE, 2)
 	var c := Color(0.85, 0.85, 0.95)
 	if game.mobile_controls:
 		PixelFont.draw_centered(self, 200, 172, "LEFT PAD: MOVE   RIGHT: ATK  JMP  SPC", c)

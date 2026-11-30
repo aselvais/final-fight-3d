@@ -16,7 +16,7 @@ var _buttons := {
 }
 var _pause_rect := Rect2(344, 3, 52, 14)
 # Title menu rows, in base 400x225 coordinates (see hud.gd _draw_title).
-var _menu_rects := [Rect2(70, 122, 260, 20), Rect2(40, 142, 320, 20)]
+var _menu_rects := [Rect2(70, 119, 260, 16), Rect2(40, 135, 320, 16), Rect2(40, 151, 320, 16)]
 
 
 func _ready() -> void:

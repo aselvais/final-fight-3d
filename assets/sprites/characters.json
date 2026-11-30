@@ -1,4 +1,20 @@
 {
+ "welder": {
+  "frame_w": 85,
+  "frame_h": 66
+ },
+ "wrench": {
+  "frame_w": 75,
+  "frame_h": 66
+ },
+ "vulka": {
+  "frame_w": 137,
+  "frame_h": 110
+ },
+ "drone": {
+  "frame_w": 46,
+  "frame_h": 52
+ },
  "dex": {
   "frame_w": 96,
   "frame_h": 89

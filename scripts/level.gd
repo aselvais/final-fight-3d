@@ -7,6 +7,11 @@ extends Node3D
 const FACADE_Z := -2.2
 const LENGTH := 150.0
 
+var game: Node
+var length := LENGTH
+var z_min := -1.85
+var z_max := 2.3
+var build_parent: Node = null  # where box() / quad() put their meshes (defaults to the level)
 var flicker: Array = []  # [light, mesh material, base energy]
 var _mats := {}
 var _rng := RandomNumberGenerator.new()
@@ -56,7 +61,22 @@ func color_mat(c: Color, unshaded := false) -> StandardMaterial3D:
 	return m
 
 
-func box(size: Vector3, center: Vector3, m: Material, parent: Node = self) -> MeshInstance3D:
+## Per-frame hook for moving scenery (conveyors, presses, lifts).
+func tick(_delta: float) -> void:
+	pass
+
+
+## Sideways speed of the floor under a point (conveyor belts).
+func floor_push(_p: Vector3) -> float:
+	return 0.0
+
+
+func put(n: Node) -> Node:
+	(build_parent if build_parent else self).add_child(n)
+	return n
+
+
+func box(size: Vector3, center: Vector3, m: Material, parent: Node = null) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
@@ -64,7 +84,10 @@ func box(size: Vector3, center: Vector3, m: Material, parent: Node = self) -> Me
 	mi.material_override = m
 	mi.position = center
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mi)
+	if parent:
+		parent.add_child(mi)
+	else:
+		put(mi)
 	return mi
 
 
@@ -84,7 +107,7 @@ func quad(tex_path: String, px_size: Vector2, center: Vector3, unshaded := true,
 		m.emission_energy_multiplier = emission
 	mi.material_override = m
 	mi.position = center
-	add_child(mi)
+	put(mi)
 	return mi
 
 

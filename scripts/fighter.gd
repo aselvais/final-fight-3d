@@ -188,6 +188,8 @@ func _apply_motion(delta: float) -> void:
 	position.x += vel.x * delta
 	position.z += vel.z * delta
 	position.z = clampf(position.z, game.z_min, game.z_max)
+	if height <= 0.0:
+		position.x += game.floor_push(position) * delta  # conveyor belts
 	if height > 0.0 or vel.y > 0.0 or is_airborne_state():
 		vel.y -= GRAVITY * delta
 		height += vel.y * delta
